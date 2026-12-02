@@ -466,7 +466,8 @@
             "💬  Feedback in the Symcon forum": "💬  Feedback im Symcon-Forum",
             "NRG-Stack Verschattung is in beta — feedback, bugs and wishes are explicitly welcome in the forum thread.": "NRG-Stack Verschattung ist Beta — Rückmeldungen, Fehler und Wünsche sind ausdrücklich willkommen im Forum-Thread.",
             "To the forum thread": "Zum Forums-Thread",
-            "Got it – don't show again": "Verstanden – nicht mehr anzeigen"
+            "Got it – don't show again": "Verstanden – nicht mehr anzeigen",
+            "🏠 Fixed: after creating the instance, the house is detected in the background again, and streets for the site plan are loaded later if the map service is busy.": "🏠 Behoben: Nach dem Anlegen der Instanz wird das Haus wieder im Hintergrund erkannt, und die Straßen für den Lageplan werden nachgeladen, wenn der Kartendienst ausgelastet ist."
         }
     }
 }

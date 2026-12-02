@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1 (02.12.2026)
+
+- **Haus im Hintergrund erkennen lief nie durch** (Fund der Prognose-Sitzung im Meldungslog, 02.12.): `set_time_limit` gibt es in Symcons PHP nicht, der Aufruf brach `VSCH_HausImHintergrund` seit 0.13.2 mit „Call to undefined function“ ab (`@` hilft dabei nicht). Jetzt nur noch, wenn die Funktion existiert. Betroffen waren das Erkennen nach dem Anlegen der Instanz und das Nachladen der Straßen; der Knopf „Haus aus Kartendaten erkennen“ war nicht betroffen.
+
 ## 0.19.0 (02.12.2026)
 
 - **Eigenes Haus: Hauptgebäude statt Garage** (Anfrage der PV-Prognose 29.11.: der Standortpunkt lag auf der Garage). Trifft der Punkt eine Garage, einen Carport, einen Schuppen oder ein Gartenhaus, nimmt die Erkennung das Hauptgebäude daneben. Gebäudeart aus ALKIS (Gebäudefunktion, Schlüssel, Adresse) bzw. OpenStreetMap (`building`, Hausnummer).

@@ -1355,13 +1355,13 @@ $m->attrs['ForumHintGone'] = false;
 $m->props['FormLayout'] = '[]';
 $fk = json_decode($m->GetConfigurationForm(), true);
 $news = $cap($fk, 'NewsPanel');
-check('K1 Neu-Panel sichtbar, aufgeklappt, neueste Version in der Überschrift', $news !== null && ($news['expanded'] ?? false) === true && strpos(VSCHText::t($news['caption']), '0.19.0') !== false, $news['caption'] ?? '-');
+check('K1 Neu-Panel sichtbar, aufgeklappt, neueste Version in der Überschrift', $news !== null && ($news['expanded'] ?? false) === true && strpos(VSCHText::t($news['caption']), '0.19.1') !== false, $news['caption'] ?? '-');
 $ce = $capsE($fk);
 $iNews = array_search('NewsPanel', array_map(fn($e) => $e['name'] ?? '', $fk['elements']), true);
 $iDoku = array_search('📖  Documentation & help', $ce, true);
 check('K2 Reihenfolge oben: Wozu, Neu, Doku', $iNews === 1 && $iDoku === 2, "$iNews/$iDoku");
 $doku = $fk['elements'][$iDoku];
-check('K3 Doku eingeklappt mit Versionsnummer und Forum-Link', empty($doku['expanded']) && strpos(json_encode($doku, JSON_UNESCAPED_UNICODE), '0.19.0') !== false && strpos(json_encode($doku), '145044') !== false);
+check('K3 Doku eingeklappt mit Versionsnummer und Forum-Link', empty($doku['expanded']) && strpos(json_encode($doku, JSON_UNESCAPED_UNICODE), '0.19.1') !== false && strpos(json_encode($doku), '145044') !== false);
 $n = count($ce);
 check('K4 unten: Aufbau, Rückmeldungen, Über dieses Modul', strpos($ce[$n - 3], 'Form: layout') !== false && $ce[$n - 2] === '💬  Feedback in the Symcon forum' && $ce[$n - 1] === '🧡  About this module', implode(' | ', array_slice($ce, -3)));
 $lic = json_encode($fk['elements'][$n - 1], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -1369,7 +1369,7 @@ check('K5 Über dieses Modul: eingeklappt, ohne Namen, Lizenz-, PayPal-Link, Kon
     && strpos($lic, 'Verschattung/blob/beta/LICENSE') !== false && strpos($lic, 'paypal.me/DietmarGureth') !== false && strpos($lic, 'dietmar@gureth.eu') !== false);
 check('K6 altes Lizenz-Panel entfernt', strpos(json_encode($fk, JSON_UNESCAPED_UNICODE), '⚖️') === false);
 $m->AckNews();
-check('K7 „Verstanden“ merkt die installierte Version und blendet aus', $m->attrs['SeenNews'] === '0.19.0' && $cap(json_decode($m->GetConfigurationForm(), true), 'NewsPanel') === null);
+check('K7 „Verstanden“ merkt die installierte Version und blendet aus', $m->attrs['SeenNews'] === '0.19.1' && $cap(json_decode($m->GetConfigurationForm(), true), 'NewsPanel') === null);
 $m->attrs['SeenNews'] = '0.17.5';
 $news = $cap(json_decode($m->GetConfigurationForm(), true), 'NewsPanel');
 $nt = json_encode($news, JSON_UNESCAPED_UNICODE);
@@ -1508,6 +1508,9 @@ $m->attrs['Haus'] = json_encode(['eigen' => [], 'fassaden' => [['az' => 180.0, '
 $gh = json_decode($m->GetHouse(), true);
 check('L7 Haus vor 0.19.0 / Schweiz: building und parcel null, Fassaden da', $gh['ok'] && $gh['building'] === null && $gh['parcel'] === null && $gh['centroid'] === null && count($gh['facades']) === 1);
 $m->attrs['Haus'] = $hausAlt;
+$quellen = implode("\n", array_map('file_get_contents', glob($root . '/Verschattung/*.php')));
+check('H11 keine PHP-Funktionen, die Symcon nicht kennt, ohne function_exists (set_time_limit brach den Hintergrund ab)',
+    preg_match_all('/(?<!function_exists\(\')\b(set_time_limit|ignore_user_abort|ini_set)\s*\(/', $quellen, $tl) === 1 && strpos($quellen, "if (function_exists('set_time_limit'))") !== false, json_encode($tl[1] ?? []));
 check('H8 keine PHP-Warnungen', $GLOBALS['WARN'] === [], implode(' | ', array_slice($GLOBALS['WARN'], 0, 5)));
 
 echo "\n" . ($fails === 0 ? "✓ alle $checks Prüfungen bestanden\n" : "✗ $fails von $checks Prüfungen fehlgeschlagen\n");

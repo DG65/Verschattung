@@ -93,6 +93,9 @@ class Verschattung extends IPSModule
             '🏠 Detect house: if the location point lies on a garage, a shed or in the garden, the main building on the same parcel is taken (official map data in ten federal states).',
             '🔗 New for scripts and other modules: VSCH_GetHouse returns the detected house (outline, facades, building type, parcel). Click "🏠 Detect house from map data" once to add building type and parcel.',
         ],
+        '0.19.1' => [
+            '🏠 Fixed: after creating the instance, the house is detected in the background again, and streets for the site plan are loaded later if the map service is busy.',
+        ],
     ];
     private const LIBRARY_GUID = '{AC9C6695-857A-40BE-B770-13C510985906}';
     private const PAYPAL_URL = 'https://paypal.me/DietmarGureth';
@@ -1391,7 +1394,11 @@ class Verschattung extends IPSModule
     {
         $this->SetTimerInterval('Erkennen', 0);
         $this->WriteAttributeInteger('ErkennenVersucht', $this->now());
-        @set_time_limit(180); // Overpass braucht teils über eine Minute
+        // Overpass braucht teils über eine Minute. Symcons PHP kennt set_time_limit nicht: ohne Prüfung bricht der Aufruf
+        // mit „Call to undefined function“ ab (@ unterdrückt das nicht) – der Hintergrund lief seit 0.13.2 nie durch.
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(180);
+        }
         $altUmkreis = (float)((json_decode($this->ReadAttributeString('Haus'), true) ?: [])['umkreis'] ?? 0) < VSCHGeo::UMKREIS_M;
         if ($this->fassadenAusHaus() === []) {
             if ($this->listeWerte($this->ReadPropertyString('Fassaden')) === []) {
