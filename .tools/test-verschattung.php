@@ -118,6 +118,57 @@ foreach (VSCHGeo::QUELLEN as $k => $q) {
 }
 check('B14 Saarland fragt in 4326 (lat,lon)', strpos(VSCHGeo::alkisUrl(49.23, 6.99, VSCHGeo::QUELLEN['DE-SL']), 'BBOX=49.') !== false);
 check('B15 MV/SN/BE/BB in Zone 33', VSCHGeo::QUELLEN['DE-MV']['epsg'] === 25833 && VSCHGeo::QUELLEN['DE-SN']['epsg'] === 25833 && VSCHGeo::QUELLEN['DE-BE']['epsg'] === 25833 && VSCHGeo::QUELLEN['DE-BB']['epsg'] === 25833);
+// Hauswahl: Garage unter dem Punkt, Flurstück, Gebäudeart (Prognose-Anfrage 29.11.: Standort lag auf der Garage)
+$wgs = fn(array $pts) => array_map(fn($p) => [$la + $p[1] / 111320.0, $lo + $p[0] / (111320.0 * cos(deg2rad($la)))], $pts);
+$rechteck = fn(float $x0, float $y0, float $x1, float $y1) => [[$x0, $y0], [$x1, $y0], [$x1, $y1], [$x0, $y1], [$x0, $y0]];
+check('B16 Gebäudeart: Wohnhaus, Garage, NAS-Schlüssel, OSM, Adresse, unbekannt',
+    VSCHGeo::klasse(['art' => 'Wohnhaus', 'artId' => '1010']) === 'wohn' && VSCHGeo::klasse(['art' => 'Garage', 'artId' => '2463']) === 'neben'
+    && VSCHGeo::klasse(['art' => '2463']) === 'neben' && VSCHGeo::klasse(['art' => '31001_1010']) === '' && VSCHGeo::klasse(['artId' => '31001_1010']) === 'wohn'
+    && VSCHGeo::klasse(['art' => 'garages']) === 'neben' && VSCHGeo::klasse(['art' => 'detached']) === 'wohn' && VSCHGeo::klasse(['art' => 'Wohn- und Lagergebäude']) === 'wohn'
+    && VSCHGeo::klasse(['art' => 'Betriebsgebäude', 'adresse' => true]) === 'wohn' && VSCHGeo::klasse(['art' => 'Gartenhaus', 'artId' => '1313']) === 'neben'
+    && VSCHGeo::klasse(['art' => 'Betriebsgebäude']) === '' && VSCHGeo::klasse([]) === '');
+$garage = ['p' => $wgs($rechteck(-3, -3, 3, 3)), 'art' => 'Garage', 'artId' => '2463'];
+$wohnhaus = ['p' => $wgs($rechteck(6, -5, 16, 5)), 'art' => 'Wohnhaus', 'artId' => '1010', 'adresse' => true];
+$r = VSCHGeo::ausUmrissen($la, $lo, [$garage, $wohnhaus], 'T', '');
+check('B17 Punkt auf der Garage → Wohnhaus daneben', $r['ok'] && ($r['eigenInfo']['wahl'] ?? '') === 'wohnhaus' && ($r['eigenInfo']['artId'] ?? '') === '1010' && count($r['nachbarn']) === 1);
+$unbekannt = ['p' => $wgs($rechteck(6, -5, 16, 5))];
+$r = VSCHGeo::ausUmrissen($la, $lo, [$garage, $unbekannt], 'T', '');
+check('B18 ohne Flurstück: Garage bleibt, wenn daneben kein sicheres Wohnhaus steht', ($r['eigenInfo']['wahl'] ?? '') === 'punkt' && ($r['eigenInfo']['klasse'] ?? '') === 'neben');
+$grund = ['kz' => '08471000000813000000', 'nr' => '813', 'p' => $wgs($rechteck(-5, -8, 18, 8))];
+$r = VSCHGeo::ausUmrissen($la, $lo, [$garage, $unbekannt], 'T', '', [$grund]);
+check('B19 mit Flurstück: Gebäude auf dem Grundstück statt Garage, Flurstück gemerkt', ($r['eigenInfo']['wahl'] ?? '') === 'wohnhaus'
+    && ($r['flurstueck']['kz'] ?? '') === '08471000000813000000' && ($r['flurstueck']['nr'] ?? '') === '813' && count($r['flurstueck']['p']) === 5);
+// Punkt im Garten: Nachbarhaus näher, eigenes Haus auf dem Grundstück
+$nachbar = ['p' => $wgs($rechteck(-9, -4, -2, 4)), 'art' => 'Wohnhaus', 'adresse' => true];
+$eigenesHaus = ['p' => $wgs($rechteck(5, -4, 14, 4)), 'art' => 'Wohnhaus', 'adresse' => true];
+$garten = ['kz' => 'X1', 'nr' => '12/3', 'p' => $wgs($rechteck(-1, -10, 20, 10))];
+$ohne = VSCHGeo::ausUmrissen($la, $lo, [$nachbar, $eigenesHaus], 'T', '');
+$mit = VSCHGeo::ausUmrissen($la, $lo, [$nachbar, $eigenesHaus], 'T', '', [$garten]);
+check('B20 Punkt im Garten: ohne Flurstück das nächste, mit Flurstück das Haus auf dem Grundstück',
+    ($ohne['eigenInfo']['wahl'] ?? '') === 'naechstes' && min(array_column($ohne['eigen'], 0)) < -8
+    && ($mit['eigenInfo']['wahl'] ?? '') === 'flurstueck' && min(array_column($mit['eigen'], 0)) > 4, json_encode([$ohne['eigenInfo'] ?? null, $mit['eigenInfo'] ?? null]));
+$r = VSCHGeo::ausUmrissen($la, $lo, $poly, 'BW', '');
+check('B21 BW-Probe: Funktion und Schlüssel des eigenen Hauses gemerkt', ($r['eigenInfo']['art'] ?? '') !== '' && ctype_digit((string)($r['eigenInfo']['artId'] ?? '')) && ($r['eigenInfo']['wahl'] ?? '') === 'punkt', json_encode($r['eigenInfo'] ?? null, JSON_UNESCAPED_UNICODE));
+$flBw = '<wfs:FeatureCollection xmlns:wfs="w" xmlns:gml="g" xmlns:nora="n"><wfs:member><nora:v_al_flurstueck><nora:flurstueckskennzeichen>08471000000813000000</nora:flurstueckskennzeichen><nora:zaehler>813</nora:zaehler><nora:flurstueckstext>813</nora:flurstueckstext>'
+    . '<nora:geom><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>422000 5369400 422010 5369400 422010 5369410 422000 5369410 422000 5369400</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></nora:geom></nora:v_al_flurstueck></wfs:member>'
+    . '<wfs:member><Flurstueck><flstkennz>060589107000030004__</flstkennz><flstnrzae>3</flstnrzae><flstnrnen>4</flstnrnen><geometrie><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>422000 5369400 422010 5369400 422010 5369410 422000 5369400</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></geometrie></Flurstueck></wfs:member></wfs:FeatureCollection>';
+$fl = VSCHGeo::gmlFlurstuecke($flBw, 25832);
+check('B22 Flurstücke lesen: BW (nora) und vereinfachtes ALKIS (ohne Präfix)', count($fl) === 2 && $fl[0]['kz'] === '08471000000813000000' && $fl[0]['nr'] === '813'
+    && $fl[1]['kz'] === '060589107000030004' && $fl[1]['nr'] === '3/4' && abs($fl[0]['p'][0][0] - $la) < 1e-5, json_encode($fl));
+$gebNi = '<wfs:FeatureCollection xmlns:wfs="w" xmlns:gml="g" xmlns:adv="a"><wfs:member><adv:AX_Gebaeude><adv:gebaeudefunktion>2463</adv:gebaeudefunktion><adv:position><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>422000 5369400 422010 5369400 422010 5369410 422000 5369400</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></adv:position></adv:AX_Gebaeude></wfs:member>'
+    . '<wfs:member><GebaeudeBauwerk><funktion>Wohnhaus</funktion><gfkzshh>31001_1010</gfkzshh><anzahlgs>2</anzahlgs><lagebeztxt>Hauptstraße 1</lagebeztxt><geometrie><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>422000 5369400 422010 5369400 422010 5369410 422000 5369400</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></geometrie></GebaeudeBauwerk></wfs:member></wfs:FeatureCollection>';
+$gp = VSCHGeo::gmlPolygone($gebNi, 25832);
+check('B23 Gebäude: NAS-Schlüssel, vereinfachtes ALKIS mit Schlüssel, Geschossen und Adresse', count($gp) === 2 && VSCHGeo::klasse($gp[0]) === 'neben'
+    && $gp[1]['artId'] === '31001_1010' && $gp[1]['stockwerke'] === 2 && $gp[1]['adresse'] === true && VSCHGeo::klasse($gp[1]) === 'wohn', json_encode($gp[1] ?? null, JSON_UNESCAPED_UNICODE));
+$flz = 0;
+foreach (VSCHGeo::QUELLEN as $k => $q) {
+    if (isset($q['flurstueck'])) {
+        $flz++;
+        $u = VSCHGeo::alkisUrl(51.0, 10.0, ['typ' => $q['flurstueck']] + $q, 40.0, 40.0);
+        check("B24 Flurstücksabfrage $k", strpos($u, rawurlencode($q['flurstueck'])) !== false);
+    }
+}
+check('B25 Flurstücke in zehn Ländern hinterlegt', $flz === 10, (string)$flz);
 check('B16 kein Eintrag für Bayern (kein WFS → OSM)', !isset(VSCHGeo::QUELLEN['DE-BY']));
 // Ablauf mit gespielten Abrufen: Land → ALKIS
 $gespielt = function (string $url, array $kopf = [], ?string $post = null) {
@@ -1304,21 +1355,21 @@ $m->attrs['ForumHintGone'] = false;
 $m->props['FormLayout'] = '[]';
 $fk = json_decode($m->GetConfigurationForm(), true);
 $news = $cap($fk, 'NewsPanel');
-check('K1 Neu-Panel sichtbar, aufgeklappt, neueste Version in der Überschrift', $news !== null && ($news['expanded'] ?? false) === true && strpos(VSCHText::t($news['caption']), '0.18.0') !== false, $news['caption'] ?? '-');
+check('K1 Neu-Panel sichtbar, aufgeklappt, neueste Version in der Überschrift', $news !== null && ($news['expanded'] ?? false) === true && strpos(VSCHText::t($news['caption']), '0.19.0') !== false, $news['caption'] ?? '-');
 $ce = $capsE($fk);
 $iNews = array_search('NewsPanel', array_map(fn($e) => $e['name'] ?? '', $fk['elements']), true);
 $iDoku = array_search('📖  Documentation & help', $ce, true);
 check('K2 Reihenfolge oben: Wozu, Neu, Doku', $iNews === 1 && $iDoku === 2, "$iNews/$iDoku");
 $doku = $fk['elements'][$iDoku];
-check('K3 Doku eingeklappt mit Versionsnummer und Forum-Link', empty($doku['expanded']) && strpos(json_encode($doku, JSON_UNESCAPED_UNICODE), '0.18.0') !== false && strpos(json_encode($doku), '145044') !== false);
+check('K3 Doku eingeklappt mit Versionsnummer und Forum-Link', empty($doku['expanded']) && strpos(json_encode($doku, JSON_UNESCAPED_UNICODE), '0.19.0') !== false && strpos(json_encode($doku), '145044') !== false);
 $n = count($ce);
-check('K4 unten: Aufbau, Rückmeldungen, Über dieses Modul', strpos($ce[$n - 3], 'Form: layout') !== false && $ce[$n - 2] === '💬  Feedback' && $ce[$n - 1] === '🧡  About this module', implode(' | ', array_slice($ce, -3)));
+check('K4 unten: Aufbau, Rückmeldungen, Über dieses Modul', strpos($ce[$n - 3], 'Form: layout') !== false && $ce[$n - 2] === '💬  Feedback in the Symcon forum' && $ce[$n - 1] === '🧡  About this module', implode(' | ', array_slice($ce, -3)));
 $lic = json_encode($fk['elements'][$n - 1], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 check('K5 Über dieses Modul: eingeklappt, ohne Namen, Lizenz-, PayPal-Link, Kontakt', empty($fk['elements'][$n - 1]['expanded']) && !isset($fk['elements'][$n - 1]['name'])
     && strpos($lic, 'Verschattung/blob/beta/LICENSE') !== false && strpos($lic, 'paypal.me/DietmarGureth') !== false && strpos($lic, 'dietmar@gureth.eu') !== false);
 check('K6 altes Lizenz-Panel entfernt', strpos(json_encode($fk, JSON_UNESCAPED_UNICODE), '⚖️') === false);
 $m->AckNews();
-check('K7 „Verstanden“ merkt die installierte Version und blendet aus', $m->attrs['SeenNews'] === '0.18.0' && $cap(json_decode($m->GetConfigurationForm(), true), 'NewsPanel') === null);
+check('K7 „Verstanden“ merkt die installierte Version und blendet aus', $m->attrs['SeenNews'] === '0.19.0' && $cap(json_decode($m->GetConfigurationForm(), true), 'NewsPanel') === null);
 $m->attrs['SeenNews'] = '0.17.5';
 $news = $cap(json_decode($m->GetConfigurationForm(), true), 'NewsPanel');
 $nt = json_encode($news, JSON_UNESCAPED_UNICODE);
@@ -1369,6 +1420,14 @@ foreach (glob($root . '/Verschattung/*.php') as $datei) {
     foreach (array_merge($mm[1], $mc[1]) as $t) {
         $t = stripslashes($t);
         if ($t !== '' && preg_match('/[a-z]/i', $t)) {
+            $texte[$t] = true;
+        }
+    }
+}
+// Beschriftungen in doppelten Anführungszeichen (z. B. mit Apostroph: "Got it – don't show again")
+foreach (glob($root . '/Verschattung/*.php') as $datei) {
+    if (preg_match_all('/\'caption\' => "([^"$\\\\]+)"/u', (string)file_get_contents($datei), $mm)) {
+        foreach ($mm[1] as $t) {
             $texte[$t] = true;
         }
     }
@@ -1425,6 +1484,30 @@ $suche($form['elements']);
 check('H9 elements: jedes Eingabefeld hat eine Eigenschaft', $ohne === [], implode(', ', $ohne));
 $pruefe($form['actions']);
 check('H10 Beschriftungen ≤ 40 Zeichen auch in actions', $lang === [], implode(' | ', $lang));
+// ---------------------------------------------------------------------------
+heading('L Lesevertrag house (VSCH_GetHouse)');
+$hausAlt = $m->attrs['Haus'];
+$m->attrs['Haus'] = '{}';
+$gh = json_decode($m->GetHouse(), true);
+check('L1 ohne erkanntes Haus: ok = false, Vertrag trotzdem benannt', ($gh['contractType'] ?? '') === 'house' && ($gh['contractVersion'] ?? '') === '1.0' && ($gh['ok'] ?? null) === false);
+$m->attrs['Haus'] = json_encode(['eigen' => [[-6, -4], [6, -4], [6, 4], [-6, 4], [-6, -4]], 'ts' => 1764400000, 'lat' => 48.47, 'lon' => 7.94, 'land' => 'DE-BW',
+    'quelle' => 'ALKIS Baden-Württemberg (LGL)', 'lizenz' => '© GeoBasis-DE / LGL BW, dl-de/by-2-0',
+    'eigenInfo' => ['art' => 'Wohnhaus', 'artId' => '1010', 'adresse' => true, 'klasse' => 'wohn', 'wahl' => 'wohnhaus'],
+    'flurstueck' => ['kz' => '08471000000813000000', 'nr' => '813', 'p' => [[-8, -6], [8, -6], [8, 6], [-8, 6], [-8, -6]]],
+    'fassaden' => [['az' => 0.0, 'len' => 12.0], ['az' => 90.0, 'len' => 8.0], ['az' => 180.0, 'len' => 12.0], ['az' => 270.0, 'len' => 8.0], ['az' => 166.0, 'len' => 3.0]],
+    'nachbarn' => [[[20, 0], [25, 0], [25, 5], [20, 0]]]]);
+$gh = json_decode($m->GetHouse(), true);
+check('L2 Umriss, Schwerpunkt, Fläche, Quelle', ($gh['ok'] ?? false) && count($gh['footprint']) === 5 && $gh['centroid'] === [0, 0] && $gh['areaM2'] == 96 && $gh['country'] === 'DE-BW' && $gh['license'] !== '', json_encode($gh['centroid'] ?? null));
+check('L3 Gebäude: Funktion, Schlüssel, Adresse, Hauptgebäude, gewählt über Garage', ($gh['building']['function'] ?? '') === 'Wohnhaus' && $gh['building']['functionKey'] === '1010'
+    && $gh['building']['hasAddress'] === true && $gh['building']['class'] === 'main' && $gh['building']['chosenBy'] === 'mainBuilding' && $gh['building']['roofShape'] === null);
+check('L4 Flurstück mit Kennzeichen, Nummer und Umriss', ($gh['parcel']['id'] ?? '') === '08471000000813000000' && $gh['parcel']['number'] === '813' && count($gh['parcel']['polygon']) === 5);
+$pvA = array_column($gh['facades'], 'pvAzimuth');
+check('L5 Fassaden: 0 = Nord und PV-Zählweise 0 = Süd, Ost −90, West +90', array_column($gh['facades'], 'azimuth') == [0, 90, 180, 270, 166] && $pvA == [180, -90, 0, 90, -14], json_encode($pvA));
+check('L6 Nachbarn nur gezählt, keine Straßen oder Horizont im Vertrag', $gh['neighbours'] === 1 && !isset($gh['streets']) && !isset($gh['horizon']));
+$m->attrs['Haus'] = json_encode(['eigen' => [], 'fassaden' => [['az' => 180.0, 'len' => 10.0]], 'quelle' => 'geo.admin.ch']);
+$gh = json_decode($m->GetHouse(), true);
+check('L7 Haus vor 0.19.0 / Schweiz: building und parcel null, Fassaden da', $gh['ok'] && $gh['building'] === null && $gh['parcel'] === null && $gh['centroid'] === null && count($gh['facades']) === 1);
+$m->attrs['Haus'] = $hausAlt;
 check('H8 keine PHP-Warnungen', $GLOBALS['WARN'] === [], implode(' | ', array_slice($GLOBALS['WARN'], 0, 5)));
 
 echo "\n" . ($fails === 0 ? "✓ alle $checks Prüfungen bestanden\n" : "✗ $fails von $checks Prüfungen fehlgeschlagen\n");

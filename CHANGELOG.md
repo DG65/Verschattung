@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 (02.12.2026)
+
+- **Eigenes Haus: Hauptgebäude statt Garage** (Anfrage der PV-Prognose 29.11.: der Standortpunkt lag auf der Garage). Trifft der Punkt eine Garage, einen Carport, einen Schuppen oder ein Gartenhaus, nimmt die Erkennung das Hauptgebäude daneben. Gebäudeart aus ALKIS (Gebäudefunktion, Schlüssel, Adresse) bzw. OpenStreetMap (`building`, Hausnummer).
+- **Flurstück am Standort** in zehn Ländern (BW, BB, HB, HE, MV, NI, RP, SH, SN, ST; Flurstücksschicht desselben ALKIS-Dienstes, GetCapabilities 29.11. geprüft): Liegt der Punkt im Garten oder auf der Garage, wird das Haus auf diesem Grundstück gesucht, nicht das nähere Nachbarhaus. Gebäudeart und Flurstück des eigenen Hauses werden im Haus-Attribut gemerkt.
+- **Neuer Lesevertrag `house` 1.0: `VSCH_GetHouse`** – Umriss (lokal in m), Schwerpunkt, Fläche, Gebäudeart, Flurstück, Fassaden (0 = Nord und PV-Zählweise 0 = Süd), Quelle und Lizenz. Für Häuser, die vor 0.19.0 erkannt wurden, einmal „Haus aus Kartendaten erkennen“ klicken.
+- **Feedback-Hinweis nach SUITE.md Formular-Optik 4** (02.12.): Titel „💬  Feedback im Symcon-Forum“, ein Satz, zwei Knöpfe ohne Emoji („Zum Forums-Thread“, „Verstanden – nicht mehr anzeigen“), kein Repository-Knopf mehr.
+- Vereinfachtes ALKIS-Schema: Geschosszahl (`anzahlgs`) wird jetzt gelesen; das verbessert die Höhe der Nachbargebäude im Hindernis-Horizont (BB, HE, RP, SH, SN, ST, TH).
+
 ## 0.18.0 (in Entwicklung)
 
 - **Formular nach der NRG-Stack-Konvention** (Dietmar 25.11.: „Im Modul fehlt ‚Was ist Neu?‘“):

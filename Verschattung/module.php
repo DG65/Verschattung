@@ -36,6 +36,8 @@ class Verschattung extends IPSModule
     /** Standort, den der Assistent gerade prüft (überlagert Eigenschaft/Standort-Instanz). */
     /** Vertrag „shading“ (GetState). */
     public const VERTRAG = '1.1';
+    /** Lesender Vertrag „house“ (VSCH_GetHouse): erkanntes eigenes Haus für andere Module (z. B. PV-Prognose, Dachrichtung). */
+    public const HAUS_VERTRAG = '1.0';
     /** Wartezeit zwischen zwei Versuchen der Hintergrund-Erkennung (s). */
     private const ERKENNEN_PAUSE = 900;
     /** Modul PVPrognose (NRG-Stack Prognose): Wolken für die Erwartung. */
@@ -87,9 +89,12 @@ class Verschattung extends IPSModule
             '🪟 New: choose the form layout yourself – which areas are expanded, collapsed or hidden and in which order ("Form: layout" at the bottom).',
             'ℹ️ The version number is now always shown under "Documentation & help".',
         ],
+        '0.19.0' => [
+            '🏠 Detect house: if the location point lies on a garage, a shed or in the garden, the main building on the same parcel is taken (official map data in ten federal states).',
+            '🔗 New for scripts and other modules: VSCH_GetHouse returns the detected house (outline, facades, building type, parcel). Click "🏠 Detect house from map data" once to add building type and parcel.',
+        ],
     ];
     private const LIBRARY_GUID = '{AC9C6695-857A-40BE-B770-13C510985906}';
-    private const REPO_URL = 'https://github.com/DG65/Verschattung';
     private const PAYPAL_URL = 'https://paypal.me/DietmarGureth';
     // Fachpanels für „Formular: Aufbau“ (SUITE.md 3a): stabiler Schlüssel → Bereich (elements/actions)
     private const LAYOUT_KEYS = ['standort' => 'e', 'haus' => 'e', 'wetter' => 'e', 'notfall' => 'e', 'feinheiten' => 'e', 'kachel' => 'e',
@@ -1480,7 +1485,8 @@ class Verschattung extends IPSModule
             return $this->abruf($url, $kopf, $post);
         }) : null;
         $this->WriteAttributeString('Haus', json_encode(array_filter([
-            'eigen' => $haus['eigen'], 'nachbarn' => $haus['nachbarn'], 'nachbarInfo' => $haus['nachbarInfo'] ?? [], 'strassen' => $strassen,
+            'eigen' => $haus['eigen'], 'eigenInfo' => $haus['eigenInfo'] ?? null, 'flurstueck' => $haus['flurstueck'] ?? null,
+            'nachbarn' => $haus['nachbarn'], 'nachbarInfo' => $haus['nachbarInfo'] ?? [], 'strassen' => $strassen,
             'quelle' => $haus['quelle'], 'lizenz' => $haus['lizenz'],
             'land' => $haus['land'], 'ts' => $this->now(), 'fassaden' => $haus['fassaden'], 'lat' => $pos[0], 'lon' => $pos[1], 'umkreis' => VSCHGeo::UMKREIS_M,
         ], fn($v) => $v !== null)));
@@ -1842,6 +1848,51 @@ class Verschattung extends IPSModule
             'heating' => [1 => 'radiator', 2 => 'floor', 3 => 'mixed'][$this->ReadPropertyInteger('Heizung')] ?? 'unknown',
             'absent' => $this->abwesend(),
             'devices' => $out,
+        ]);
+    }
+
+    /**
+     * Lesender Vertrag „house“ 1.0: das zuletzt erkannte eigene Haus. Nur Werte, die schon im Attribut stehen – kein Abruf,
+     * nie schreibend. Koordinaten lokal in Metern um lat/lon (x = Ost, y = Nord). Fassaden: azimuth = Außennormale,
+     * 0 = Nord im Uhrzeigersinn; pvAzimuth dieselbe Richtung in PV-Zählweise (0 = Süd, Ost negativ, West positiv).
+     * building/parcel sind null, wenn die Quelle nichts liefert oder das Haus vor 0.19.0 erkannt wurde.
+     */
+    public function GetHouse(): string
+    {
+        $h = json_decode($this->ReadAttributeString('Haus'), true) ?: [];
+        $kopf = ['contractType' => 'house', 'contractVersion' => self::HAUS_VERTRAG, 'version' => self::HAUS_VERTRAG];
+        if (!isset($h['fassaden'])) {
+            return json_encode($kopf + ['ok' => false, 'ts' => 0]);
+        }
+        $fp = array_map(fn($p) => [(float)$p[0], (float)$p[1]], (array)($h['eigen'] ?? []));
+        $e = (array)($h['eigenInfo'] ?? []);
+        $f = $h['flurstueck'] ?? null;
+        $pv = function (float $az): float {
+            $a = fmod($az - 180.0 + 540.0, 360.0) - 180.0; // −180…180, 0 = Süd
+            return round($a <= -180.0 ? 180.0 : $a, 1);
+        };
+        return json_encode($kopf + [
+            'ok' => true, 'ts' => (int)($h['ts'] ?? 0), 'lat' => (float)($h['lat'] ?? 0), 'lon' => (float)($h['lon'] ?? 0),
+            'country' => (string)($h['land'] ?? ''), 'source' => (string)($h['quelle'] ?? ''), 'license' => (string)($h['lizenz'] ?? ''),
+            'footprint' => $fp,
+            'centroid' => count($fp) >= 3 ? array_map(fn($v) => round($v, 2), VSCHGeo::schwerpunkt($fp)) : null,
+            'areaM2' => count($fp) >= 4 ? round(abs(VSCHGeo::flaeche($fp)), 1) : null,
+            'building' => $e === [] ? null : [
+                'function' => ($e['art'] ?? '') !== '' && !ctype_digit((string)$e['art']) ? (string)$e['art'] : null,
+                'functionKey' => ($e['artId'] ?? '') !== '' ? (string)$e['artId'] : (ctype_digit((string)($e['art'] ?? '')) ? (string)$e['art'] : null),
+                'hasAddress' => !empty($e['adresse']),
+                'class' => ['wohn' => 'main', 'neben' => 'outbuilding'][$e['klasse'] ?? ''] ?? null,
+                'storeys' => isset($e['stockwerke']) ? (int)$e['stockwerke'] : null,
+                'heightM' => isset($e['hoehe']) ? (float)$e['hoehe'] : null,
+                'roofShape' => ($e['dach'] ?? '') !== '' ? (string)$e['dach'] : null,
+                'roofOrientation' => ($e['first'] ?? '') !== '' ? (string)$e['first'] : null,
+                'chosenBy' => ['punkt' => 'point', 'flurstueck' => 'parcel', 'naechstes' => 'nearest', 'wohnhaus' => 'mainBuilding'][$e['wahl'] ?? ''] ?? null,
+            ],
+            'parcel' => is_array($f) ? ['id' => (string)($f['kz'] ?? ''), 'number' => (string)($f['nr'] ?? ''),
+                'polygon' => array_map(fn($p) => [(float)$p[0], (float)$p[1]], (array)($f['p'] ?? []))] : null,
+            'facades' => array_map(fn($x) => ['azimuth' => round((float)$x['az'], 1), 'pvAzimuth' => $pv((float)$x['az']), 'lengthM' => round((float)$x['len'], 1)],
+                (array)$h['fassaden']),
+            'neighbours' => count((array)($h['nachbarn'] ?? [])),
         ]);
     }
 
@@ -2348,12 +2399,12 @@ class Verschattung extends IPSModule
             return null;
         }
         return [
-            'type' => 'ExpansionPanel', 'name' => 'ForumHintPanel', 'expanded' => true, 'caption' => '💬  Feedback',
+            'type' => 'ExpansionPanel', 'name' => 'ForumHintPanel', 'expanded' => true, 'caption' => '💬  Feedback in the Symcon forum',
             'items' => [
-                ['type' => 'Label', 'caption' => '🧪 NRG-Stack Verschattung is new (beta). Questions, wishes and bugs are welcome in the forum thread. Feedback on devices and map data I cannot test myself is especially helpful (KNX, Homematic, EnOcean, awnings, Austria and Switzerland).'],
-                ['type' => 'Button', 'caption' => '💬 To the forum thread', 'onClick' => "echo '" . self::FORUM_URL . "';", 'link' => true],
-                ['type' => 'Button', 'caption' => 'To the repository', 'onClick' => "echo '" . self::REPO_URL . "';", 'link' => true],
-                ['type' => 'Button', 'caption' => 'Got it – do not show again', 'onClick' => 'VSCH_AckForumHint($id);'],
+                // Wortlaut nach SUITE.md Formular-Optik 4 (02.12.2026): genau ein Satz, zwei Knöpfe ohne Emoji, kein Repository-Knopf
+                ['type' => 'Label', 'caption' => 'NRG-Stack Verschattung is in beta — feedback, bugs and wishes are explicitly welcome in the forum thread.'],
+                ['type' => 'Button', 'caption' => 'To the forum thread', 'onClick' => "echo '" . self::FORUM_URL . "';", 'link' => true],
+                ['type' => 'Button', 'caption' => "Got it – don't show again", 'onClick' => 'VSCH_AckForumHint($id);'],
             ],
         ];
     }

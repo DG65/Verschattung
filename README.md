@@ -53,7 +53,9 @@ Oben stehen „Wozu dieses Modul?“, „Neu bis Version …“ (was seit dem le
 | Schweiz | geo.admin.ch, BFE „Sonnenfassade“ (fertige Fassaden) | swisstopo / BFE |
 | Horizont überall | PVGIS (EU-JRC) | © Europäische Union |
 
-Abgerufen wird **einmal nach dem Anlegen der Instanz** (sobald ein Standort da ist, im Hintergrund), beim Öffnen des Assistenten, falls noch nichts erkannt ist, und auf Knopfdruck „Haus erkennen“ – immer vom eigenen Symcon-Server aus. Dabei geht die Koordinate an den Kartendienst des Landes, an OpenStreetMap (Nominatim zur Landbestimmung, Overpass für Gebäude und Straßen) und an PVGIS. Gespeichert werden nur abgeleitete Werte: Fassadenrichtungen, Nachbargebäude im Umkreis von etwa 150 m, Straßen und die Horizontlinie. Die Quellenvermerke stehen im Formular.
+Abgerufen wird **einmal nach dem Anlegen der Instanz** (sobald ein Standort da ist, im Hintergrund), beim Öffnen des Assistenten, falls noch nichts erkannt ist, und auf Knopfdruck „Haus erkennen“ – immer vom eigenen Symcon-Server aus. Dabei geht die Koordinate an den Kartendienst des Landes, an OpenStreetMap (Nominatim zur Landbestimmung, Overpass für Gebäude und Straßen) und an PVGIS. Gespeichert werden nur abgeleitete Werte: Fassadenrichtungen, Nachbargebäude im Umkreis von etwa 150 m, Straßen, die Horizontlinie und – soweit die Quelle sie liefert – Gebäudeart und Flurstück des eigenen Hauses.
+
+**Welches Gebäude ist das eigene?** Das, in dem der Standortpunkt liegt. Liegt der Punkt im Garten, nimmt das Modul das nächste Gebäude bis 25 m. Trifft der Punkt eine Garage, einen Carport, einen Schuppen oder ein Gartenhaus, nimmt es das Hauptgebäude daneben. In zehn Bundesländern (BW, BB, HB, HE, MV, NI, RP, SH, SN, ST) fragt es dazu auch das Flurstück am Standort ab und sucht das Haus auf diesem Grundstück; das Nachbarhaus wird so nicht versehentlich gewählt. Ohne Flurstück wechselt es von der Garage nur zu einem Gebäude, das sicher ein Wohn- oder Hauptgebäude ist (Adresse oder Wohnfunktion). Die Quellenvermerke stehen im Formular.
 
 Amtliche Daten antworten in wenigen Sekunden, OpenStreetMap ist oft langsam (30–60 s). Der Assistent wartet beim Öffnen höchstens 10 Sekunden; dauert es länger, erkennt das Modul das Haus im Hintergrund, und „Weiter“ übernimmt das Ergebnis.
 
@@ -121,6 +123,21 @@ Markisen und Raffstores fahren bei Wind und Unwetter ein – das geht allem vor,
 | `devices` | je Behang: Name, Fassade, Typ, Positionsvariable, ob beschattet wird, ob von Hand bedient, Grund, `gainNowW`, `gainTodayWh` |
 
 Die Wolken je Stunde: PV-Prognose ÷ PV-Leistung bei klarem Himmel für die Generatoren aus `PVF_GetGenerators` (Neigung, Richtung, kWp). Ohne PV-Prognose oder bei veralteter Prognose gilt `clearSky` – ein Abnehmer, der Wetter braucht, verhält sich dann neutral.
+
+`VSCH_GetHouse(int $InstanzID): string` – JSON, Vertrag `house` 1.0 (nur lesend): das zuletzt erkannte eigene Haus, z. B. für die PV-Prognose (Dachrichtung vorschlagen, passendes LoD2-Gebäude per Schwerpunkt-in-Umriss finden). Ruft nichts ab, liefert nur, was beim Erkennen gespeichert wurde.
+
+| Feld | Bedeutung |
+|---|---|
+| `contractType`, `contractVersion` | `house`, `1.0` |
+| `ok` | `false`, solange kein Haus erkannt ist |
+| `ts`, `lat`, `lon` | Zeitpunkt der Erkennung und Bezugspunkt (Standort) |
+| `country`, `source`, `license` | Land (`DE-BW`, `CH` …), Kartendienst und Lizenzvermerk (bei Weitergabe angeben) |
+| `footprint` | Umriss des eigenen Hauses, lokal in Metern um `lat`/`lon` (x = Ost, y = Nord), geschlossener Ring; leer in der Schweiz |
+| `centroid`, `areaM2` | Schwerpunkt [x, y] und Grundfläche |
+| `building` | `function` (z. B. „Wohnhaus“), `functionKey` (ALKIS-Schlüssel, z. B. `1010` oder `31001_1010`), `hasAddress`, `class` (`main`, `outbuilding` oder `null`), `storeys`, `heightM`, `roofShape`, `roofOrientation` (nur OpenStreetMap), `chosenBy` (`point`, `parcel`, `nearest`, `mainBuilding`); `null`, wenn die Quelle nichts liefert oder das Haus vor 0.19.0 erkannt wurde |
+| `parcel` | Flurstück, auf dem das Haus steht: `id` (Flurstückskennzeichen), `number` (z. B. `12/3`), `polygon` (lokal in m); `null` ohne Flurstücksdienst |
+| `facades` | je Fassade `azimuth` (Außennormale, 0 = Nord, im Uhrzeigersinn), `pvAzimuth` (dieselbe Richtung in PV-Zählweise: 0 = Süd, Ost −90, West +90), `lengthM` |
+| `neighbours` | Anzahl der Nachbargebäude im Umkreis (die Umrisse selbst sind nicht Teil des Vertrags) |
 
 ## Voraussetzungen
 

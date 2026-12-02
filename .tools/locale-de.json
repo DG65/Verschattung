@@ -451,10 +451,6 @@
     "Collapsed": "Zugeklappt",
     "🙈 Hidden": "🙈 Ausgeblendet",
     "↩️ Reset to default": "↩️ Auf Standard zurücksetzen",
-    "💬  Feedback": "💬  Rückmeldungen",
-    "🧪 NRG-Stack Verschattung is new (beta). Questions, wishes and bugs are welcome in the forum thread. Feedback on devices and map data I cannot test myself is especially helpful (KNX, Homematic, EnOcean, awnings, Austria and Switzerland).": "🧪 NRG-Stack Verschattung ist neu (Beta). Fragen, Wünsche und Fehler sind im Forum-Thread willkommen. Besonders hilfreich sind Rückmeldungen zu Geräten und Kartendaten, die ich selbst nicht testen kann (KNX, Homematic, EnOcean, Markisen, Österreich und Schweiz).",
-    "💬 To the forum thread": "💬 Zum Forum-Thread",
-    "To the repository": "Zum Repository",
     "🧡  About this module": "🧡  Über dieses Modul",
     "Born out of genuine enthusiasm for my own installation — and a few evenings of typing. Still: hobby software or not, this is intellectual property and real work went into it.": "Entstanden aus echter Begeisterung für die eigene Anlage — und ein paar durchgetippten Abenden. Trotzdem: Software-Hobby hin oder her, das hier ist geistiges Eigentum und echte Arbeit steckt drin.",
     "License: PolyForm Noncommercial 1.0.0 — free for private and non-commercial use; commercial use requires a separate license from the rights holder.": "Lizenz: PolyForm Noncommercial 1.0.0 — privat und nicht-kommerziell frei nutzbar, für den gewerblichen Einsatz braucht es eine gesonderte Lizenz vom Rechteinhaber.",
@@ -462,5 +458,11 @@
     "Commercial use or questions about the license? Just get in touch: dietmar@gureth.eu": "Gewerbliche Nutzung oder Fragen zur Lizenz? Einfach melden: dietmar@gureth.eu",
     "Do you like the module and would like to leave something anyway? I am happy about a small donation — completely voluntary, nothing required in return.": "Gefällt dir das Modul und du möchtest trotzdem etwas dalassen? Über eine kleine Spende freue ich mich — völlig freiwillig, keine Gegenleistung nötig.",
     "☕  Donate via PayPal": "☕  Spenden via PayPal",
-    "Version %s:": "Version %s:"
+    "Version %s:": "Version %s:",
+    "🏠 Detect house: if the location point lies on a garage, a shed or in the garden, the main building on the same parcel is taken (official map data in ten federal states).": "🏠 Haus erkennen: Liegt der Standortpunkt auf einer Garage, einem Schuppen oder im Garten, nimmt das Modul das Hauptgebäude auf demselben Grundstück (amtliche Kartendaten in zehn Bundesländern).",
+    "🔗 New for scripts and other modules: VSCH_GetHouse returns the detected house (outline, facades, building type, parcel). Click \"🏠 Detect house from map data\" once to add building type and parcel.": "🔗 Neu für Skripte und andere Module: VSCH_GetHouse liefert das erkannte Haus (Umriss, Fassaden, Gebäudeart, Flurstück). Für Gebäudeart und Flurstück einmal „🏠 Haus aus Kartendaten erkennen“ klicken.",
+    "💬  Feedback in the Symcon forum": "💬  Feedback im Symcon-Forum",
+    "NRG-Stack Verschattung is in beta — feedback, bugs and wishes are explicitly welcome in the forum thread.": "NRG-Stack Verschattung ist Beta — Rückmeldungen, Fehler und Wünsche sind ausdrücklich willkommen im Forum-Thread.",
+    "To the forum thread": "Zum Forums-Thread",
+    "Got it – don't show again": "Verstanden – nicht mehr anzeigen"
 }

@@ -37,22 +37,24 @@ final class VSCHGeo
      * live geprüft (Umrisse kamen zurück). art: wfs2 (GML posList) oder ogcapi (GeoJSON). epsg = KBS der BBox:
      * 25832/25833 (Ost, Nord) oder 4326 (lat, lon). Das ist je Land FEST: MV, SN und TH liefern bei 4326 still 0 Treffer,
      * SL findet nur mit 4326 etwas. format = OUTPUTFORMAT, falls GeoJSON geht. Bayern hat keinen WFS → OSM.
+     * flurstueck = Flurstücksschicht desselben Dienstes (GetCapabilities 29.11.2026); damit wird das eigene Haus auf dem
+     * Grundstück des Standorts gesucht, falls der Punkt auf einer Garage oder im Garten liegt.
      */
     public const QUELLEN = [
-        'DE-BW' => ['name' => 'ALKIS Baden-Württemberg (LGL)', 'art' => 'wfs2', 'url' => 'https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS', 'typ' => 'nora:v_al_gebaeude', 'epsg' => 25832, 'lizenz' => '© GeoBasis-DE / LGL BW, dl-de/by-2-0'],
+        'DE-BW' => ['name' => 'ALKIS Baden-Württemberg (LGL)', 'art' => 'wfs2', 'url' => 'https://owsproxy.lgl-bw.de/owsproxy/wfs/WFS_LGL-BW_ALKIS', 'typ' => 'nora:v_al_gebaeude', 'epsg' => 25832, 'flurstueck' => 'nora:v_al_flurstueck', 'lizenz' => '© GeoBasis-DE / LGL BW, dl-de/by-2-0'],
         'DE-BE' => ['name' => 'ALKIS Berlin', 'art' => 'wfs2', 'url' => 'https://gdi.berlin.de/services/wfs/alkis_gebaeude', 'typ' => 'alkis_gebaeude:gebaeude', 'epsg' => 25833, 'format' => 'application/json', 'lizenz' => 'Geoportal Berlin, dl-de/zero-2-0'],
-        'DE-BB' => ['name' => 'ALKIS Brandenburg (LGB)', 'art' => 'wfs2', 'url' => 'https://isk.geobasis-bb.de/ows/alkis_vereinf_wfs', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25833, 'lizenz' => '© GeoBasis-DE/LGB, dl-de/by-2-0'],
-        'DE-HB' => ['name' => 'ALKIS Bremen (über LGLN)', 'art' => 'wfs2', 'url' => 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkishb_wfs_sf', 'typ' => 'adv:AX_Gebaeude', 'epsg' => 25832, 'lizenz' => '© GeoInformation Bremen, CC BY 4.0'],
+        'DE-BB' => ['name' => 'ALKIS Brandenburg (LGB)', 'art' => 'wfs2', 'url' => 'https://isk.geobasis-bb.de/ows/alkis_vereinf_wfs', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25833, 'flurstueck' => 'ave:Flurstueck', 'lizenz' => '© GeoBasis-DE/LGB, dl-de/by-2-0'],
+        'DE-HB' => ['name' => 'ALKIS Bremen (über LGLN)', 'art' => 'wfs2', 'url' => 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkishb_wfs_sf', 'typ' => 'adv:AX_Gebaeude', 'epsg' => 25832, 'flurstueck' => 'adv:AX_Flurstueck', 'lizenz' => '© GeoInformation Bremen, CC BY 4.0'],
         'DE-HH' => ['name' => 'ALKIS Hamburg (LGV)', 'art' => 'ogcapi', 'url' => 'https://api.hamburg.de/datasets/v1/alkis_vereinfacht/collections/GebaeudeBauwerk/items', 'epsg' => 25832, 'lizenz' => '© Freie und Hansestadt Hamburg, LGV, dl-de/by-2-0'],
-        'DE-HE' => ['name' => 'ALKIS Hessen (HVBG)', 'art' => 'wfs2', 'url' => 'https://www.gds.hessen.de/wfs2/aaa-suite/cgi-bin/alkis/vereinf/wfs', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'lizenz' => '© HVBG, dl-de/zero-2-0'],
-        'DE-MV' => ['name' => 'ALKIS Mecklenburg-Vorpommern (LAiV)', 'art' => 'wfs2', 'url' => 'https://www.geodaten-mv.de/dienste/alkis_wfs_sf', 'typ' => 'adv:AX_Gebaeude', 'epsg' => 25833, 'lizenz' => '© GeoBasis-DE/M-V, CC BY 4.0'],
-        'DE-NI' => ['name' => 'ALKIS Niedersachsen (LGLN)', 'art' => 'wfs2', 'url' => 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkis_wfs_sf', 'typ' => 'adv:AX_Gebaeude', 'epsg' => 25832, 'lizenz' => '© LGLN, CC BY 4.0'],
+        'DE-HE' => ['name' => 'ALKIS Hessen (HVBG)', 'art' => 'wfs2', 'url' => 'https://www.gds.hessen.de/wfs2/aaa-suite/cgi-bin/alkis/vereinf/wfs', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'flurstueck' => 'ave:Flurstueck', 'lizenz' => '© HVBG, dl-de/zero-2-0'],
+        'DE-MV' => ['name' => 'ALKIS Mecklenburg-Vorpommern (LAiV)', 'art' => 'wfs2', 'url' => 'https://www.geodaten-mv.de/dienste/alkis_wfs_sf', 'typ' => 'adv:AX_Gebaeude', 'epsg' => 25833, 'flurstueck' => 'adv:AX_Flurstueck', 'lizenz' => '© GeoBasis-DE/M-V, CC BY 4.0'],
+        'DE-NI' => ['name' => 'ALKIS Niedersachsen (LGLN)', 'art' => 'wfs2', 'url' => 'https://opendata.lgln.niedersachsen.de/doorman/noauth/alkis_wfs_sf', 'typ' => 'adv:AX_Gebaeude', 'epsg' => 25832, 'flurstueck' => 'adv:AX_Flurstueck', 'lizenz' => '© LGLN, CC BY 4.0'],
         'DE-NW' => ['name' => 'ALKIS Nordrhein-Westfalen', 'art' => 'ogcapi', 'url' => 'https://ogc-api.nrw.de/lika/v1/collections/gebaeude_bauwerk/items', 'epsg' => 25832, 'lizenz' => 'Geobasis NRW, dl-de/zero-2-0'],
-        'DE-RP' => ['name' => 'ALKIS Rheinland-Pfalz', 'art' => 'wfs2', 'url' => 'https://www.geoportal.rlp.de/registry/wfs/519', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'lizenz' => '© GeoBasis-DE / LVermGeoRP, dl-de/by-2-0'],
-        'DE-SH' => ['name' => 'ALKIS Schleswig-Holstein', 'art' => 'wfs2', 'url' => 'https://dienste.gdi-sh.de/WFS_SH_ALKIS_VWG_OpenGBD', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'lizenz' => '© GeoBasis-DE/LVermGeo SH, CC BY 4.0'],
+        'DE-RP' => ['name' => 'ALKIS Rheinland-Pfalz', 'art' => 'wfs2', 'url' => 'https://www.geoportal.rlp.de/registry/wfs/519', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'flurstueck' => 'ave:Flurstueck', 'lizenz' => '© GeoBasis-DE / LVermGeoRP, dl-de/by-2-0'],
+        'DE-SH' => ['name' => 'ALKIS Schleswig-Holstein', 'art' => 'wfs2', 'url' => 'https://dienste.gdi-sh.de/WFS_SH_ALKIS_VWG_OpenGBD', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'flurstueck' => 'ave:Flurstueck', 'lizenz' => '© GeoBasis-DE/LVermGeo SH, CC BY 4.0'],
         'DE-SL' => ['name' => 'ALKIS Saarland (LVGL)', 'art' => 'wfs2', 'url' => 'https://geoportal.saarland.de/registry/wfs/416', 'typ' => 'GDI_ALKIS_Gebaeude:Hausumringe', 'epsg' => 4326, 'format' => 'GEOJSON', 'lizenz' => '© GeoBasis DE/LVGL-SL, dl-de/by-2-0'],
-        'DE-SN' => ['name' => 'ALKIS Sachsen (GeoSN)', 'art' => 'wfs2', 'url' => 'https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25833, 'lizenz' => '© GeoSN, dl-de/by-2-0'],
-        'DE-ST' => ['name' => 'ALKIS Sachsen-Anhalt (LVermGeo)', 'art' => 'wfs2', 'url' => 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_ALKIS_WFS_OpenData/guest', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'lizenz' => '© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'],
+        'DE-SN' => ['name' => 'ALKIS Sachsen (GeoSN)', 'art' => 'wfs2', 'url' => 'https://geodienste.sachsen.de/aaa/public_alkis/vereinf/wfs', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25833, 'flurstueck' => 'ave:Flurstueck', 'lizenz' => '© GeoSN, dl-de/by-2-0'],
+        'DE-ST' => ['name' => 'ALKIS Sachsen-Anhalt (LVermGeo)', 'art' => 'wfs2', 'url' => 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_ALKIS_WFS_OpenData/guest', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'flurstueck' => 'ave:Flurstueck', 'lizenz' => '© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'],
         'DE-TH' => ['name' => 'ALKIS Thüringen (TLBG)', 'art' => 'wfs2', 'url' => 'https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs', 'typ' => 'ave:GebaeudeBauwerk', 'epsg' => 25832, 'lizenz' => '© GDI-Th, CC BY 4.0'],
     ];
 
@@ -77,7 +79,8 @@ final class VSCHGeo
         $versuche = [];
         if (isset(self::QUELLEN[$land])) {
             $q = self::QUELLEN[$land];
-            $r = self::ausUmrissen($lat, $lon, self::alkis($lat, $lon, $q, $abruf, $fehler), $q['name'], $q['lizenz']);
+            $umrisse = self::alkis($lat, $lon, $q, $abruf, $fehler);
+            $r = self::ausUmrissen($lat, $lon, $umrisse, $q['name'], $q['lizenz'], $umrisse !== [] ? self::flurstuecke($lat, $lon, $q, $abruf) : []);
             if ($r['ok']) {
                 return $r + ['land' => $land];
             }
@@ -130,9 +133,8 @@ final class VSCHGeo
     }
 
     /** Abfrage-URL je Land (BBox ±150 m Ost-West, ±100 m Nord-Süd – der Lageplan ist breiter als hoch). */
-    public static function alkisUrl(float $lat, float $lon, array $q): string
+    public static function alkisUrl(float $lat, float $lon, array $q, float $hx = self::UMKREIS_M, float $hy = 100.0): string
     {
-        [$hx, $hy] = [self::UMKREIS_M, 100.0];
         $epsg = (int)$q['epsg'];
         if ($epsg === 4326) {
             $dLat = $hy / 111320.0;
@@ -148,6 +150,68 @@ final class VSCHGeo
         }
         return $q['url'] . '?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&COUNT=1000&TYPENAMES=' . rawurlencode($q['typ'])
             . '&BBOX=' . $b . ',urn:ogc:def:crs:EPSG::' . $epsg . (isset($q['format']) ? '&OUTPUTFORMAT=' . rawurlencode($q['format']) : '');
+    }
+
+    /**
+     * Flurstücke rund um den Standort (±40 m) aus demselben ALKIS-Dienst, als [['kz' => Kennzeichen, 'nr' => '12/3',
+     * 'p' => [[lat,lon],…]], …]. Fehlt die Schicht oder antwortet der Dienst nicht → [] (die Hauswahl geht dann ohne).
+     */
+    public static function flurstuecke(float $lat, float $lon, array $q, callable $abruf): array
+    {
+        if (!isset($q['flurstueck']) || $q['art'] !== 'wfs2') {
+            return [];
+        }
+        [$code, $body] = $abruf(self::alkisUrl($lat, $lon, ['typ' => $q['flurstueck']] + array_diff_key($q, ['format' => 1]), 40.0, 40.0), []);
+        if ($code !== 200 || $body === '' || stripos(substr($body, 0, 2000), 'ExceptionReport') !== false) {
+            return [];
+        }
+        return self::gmlFlurstuecke($body, (int)$q['epsg'] === 4326 ? 25832 : (int)$q['epsg']);
+    }
+
+    /** Flurstücke aus GML (BW nora:v_al_flurstueck, vereinfachtes ALKIS ave:Flurstueck, NAS adv:AX_Flurstueck). */
+    public static function gmlFlurstuecke(string $xml, int $epsg): array
+    {
+        $out = [];
+        if (!preg_match_all('#<(?:wfs:member|gml:featureMember)\b.*?</(?:wfs:member|gml:featureMember)>#s', $xml, $obj)) {
+            return [];
+        }
+        foreach ($obj[0] as $block) {
+            $kz = preg_match('#<(?:[\w]+:)?(?:flurstueckskennzeichen|flstkennz)\b[^>]*>\s*([^<\s]+)\s*<#i', $block, $m) ? rtrim($m[1], '_') : '';
+            $zae = preg_match('#<(?:[\w]+:)?(?:zaehler|flstnrzae)\b[^>]*>\s*(\d+)\s*<#i', $block, $m) ? $m[1] : '';
+            $nen = preg_match('#<(?:[\w]+:)?(?:nenner|flstnrnen)\b[^>]*>\s*(\d+)\s*<#i', $block, $m) ? $m[1] : '';
+            $nr = $zae !== '' ? $zae . ($nen !== '' ? '/' . $nen : '')
+                : (preg_match('#<(?:[\w]+:)?flurstueckstext\b[^>]*>([^<]+)<#i', $block, $m) ? trim($m[1]) : '');
+            foreach (self::gmlPolygone($block, $epsg) as $p) {
+                $out[] = ['kz' => $kz, 'nr' => $nr, 'p' => $p['p']];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Gebäudeart grob: 'wohn' (Hauptgebäude: Adresse oder Wohnfunktion), 'neben' (Garage, Carport, Schuppen, Gartenhaus,
+     * Scheune, Lager …) oder '' (unbekannt). ALKIS-Schlüssel nach AdV-Katalog (Gebäudefunktion 31001), OSM building=*.
+     */
+    public static function klasse(array $g): string
+    {
+        $art = mb_strtolower(trim((string)($g['art'] ?? '')));
+        $id = (string)($g['artId'] ?? '');
+        if ($id === '' && preg_match('/^\d{4}$/', $art)) {
+            $id = $art; // NAS liefert nur den Schlüssel
+        }
+        $id = (int)preg_replace('/^\d+_/', '', $id); // 31001_1010 → 1010
+        $nebenId = in_array($id, [1313, 2140, 2141, 2142, 2143], true) || ($id >= 2460 && $id <= 2465) || ($id >= 2720 && $id <= 2729);
+        $nebenName = preg_match('/garage|carport|schuppen|gartenhaus|gartenlaube|scheune|stall|lager|vorrat|nebengeb|überdach|parkhaus|gewächshaus|umformer|trafo|^(shed|barn|greenhouse|hut|roof|service|transformer_tower|storage_tank|garages?|carport|cowshed|stable|sty)$/u', $art) === 1
+            && strpos($art, 'wohn') === false;
+        if ($nebenId || $nebenName) {
+            return 'neben';
+        }
+        if (!empty($g['adresse']) || strpos($art, 'wohn') !== false
+            || preg_match('/^(house|residential|detached|semidetached_house|apartments|terrace|bungalow|farm|dormitory)$/', $art) === 1
+            || ($id >= 1000 && $id < 2000 && !($id >= 1310 && $id <= 1313))) {
+            return 'wohn';
+        }
+        return '';
     }
 
     /** OSM-Gebäude im Umkreis (Overpass, out geom). */
@@ -178,7 +242,8 @@ final class VSCHGeo
             if (count($p) >= 4) {
                 $t = (array)($el['tags'] ?? []);
                 $out[] = ['p' => $p, 'stockwerke' => (int)($t['building:levels'] ?? 0), 'hoehe' => (float)($t['height'] ?? 0),
-                    'dach' => (string)($t['roof:shape'] ?? ''), 'first' => (string)($t['roof:orientation'] ?? ''), 'art' => (string)($t['building'] ?? '')];
+                    'dach' => (string)($t['roof:shape'] ?? ''), 'first' => (string)($t['roof:orientation'] ?? ''), 'art' => (string)($t['building'] ?? ''),
+                    'adresse' => isset($t['addr:housenumber'])];
             }
         }
         return $out;
@@ -279,8 +344,14 @@ final class VSCHGeo
             'eigen' => [], 'nachbarn' => [], 'fassaden' => $fassaden, 'gebaeude' => 1];
     }
 
-    /** Aus WGS84-Umrissen: eigenes Gebäude, Nachbarn, Fassaden. */
-    public static function ausUmrissen(float $lat, float $lon, array $polygone, string $quelle, string $lizenz): array
+    /**
+     * Aus WGS84-Umrissen: eigenes Gebäude, Nachbarn, Fassaden. $flurstuecke (optional, aus flurstuecke()): das eigene Haus
+     * wird dann auf dem Grundstück des Standorts gesucht. Reihenfolge: Gebäude unter dem Punkt; liegt der Punkt im Garten,
+     * das nächste Gebäude (mit Flurstück: auf dem Grundstück, Hauptgebäude zuerst); ist das Gefundene eine Garage oder ein
+     * Schuppen, das Hauptgebäude daneben (mit Flurstück: auf dem Grundstück, ohne: nur ein Wohnhaus bis 25 m).
+     * 'wahl' sagt, wie gewählt wurde: punkt | flurstueck | naechstes | wohnhaus.
+     */
+    public static function ausUmrissen(float $lat, float $lon, array $polygone, string $quelle, string $lizenz, array $flurstuecke = []): array
     {
         $leer = ['ok' => false, 'quelle' => $quelle, 'lizenz' => $lizenz, 'eigen' => [], 'nachbarn' => [], 'fassaden' => [], 'gebaeude' => 0];
         if ($polygone === []) {
@@ -292,9 +363,29 @@ final class VSCHGeo
                 return self::lokal($lat, $lon, $p[0], $p[1]);
             }, $g['p'] ?? $g);
             $lokal[] = ['p' => self::schliessen($pts), 'hoehe' => (float)($g['hoehe'] ?? 0), 'stockwerke' => (int)($g['stockwerke'] ?? 0),
-                'dach' => (string)($g['dach'] ?? ''), 'first' => (string)($g['first'] ?? ''), 'art' => (string)($g['art'] ?? '')];
+                'dach' => (string)($g['dach'] ?? ''), 'first' => (string)($g['first'] ?? ''), 'art' => (string)($g['art'] ?? ''),
+                'artId' => (string)($g['artId'] ?? ''), 'adresse' => !empty($g['adresse'])];
         }
+        $flLokal = [];
+        foreach ($flurstuecke as $f) {
+            $flLokal[] = ['kz' => (string)($f['kz'] ?? ''), 'nr' => (string)($f['nr'] ?? ''), 'p' => self::schliessen(array_map(function ($p) use ($lat, $lon) {
+                return self::lokal($lat, $lon, $p[0], $p[1]);
+            }, $f['p'] ?? []))];
+        }
+        $grund = null; // Flurstück unter dem Standort
+        foreach ($flLokal as $f) {
+            if (count($f['p']) >= 4 && self::innen($f['p'], 0.0, 0.0)) {
+                $grund = $f;
+                break;
+            }
+        }
+        $klasse = array_map([self::class, 'klasse'], $lokal);
+        $rang = ['wohn' => 0, '' => 1, 'neben' => 2];
+        $aufGrund = function (array $g) use ($grund): bool {
+            return $grund !== null && self::innen($grund['p'], ...self::schwerpunkt($g['p']));
+        };
         $eigen = null;
+        $wahl = 'punkt';
         foreach ($lokal as $i => $g) {
             if (self::innen($g['p'], 0.0, 0.0)) {
                 $eigen = $i;
@@ -302,14 +393,51 @@ final class VSCHGeo
             }
         }
         if ($eigen === null) {
-            // Punkt liegt z. B. im Garten: das nächste Gebäude bis 25 m nehmen
-            $bestD = 25.0;
+            // Punkt liegt z. B. im Garten: das nächste Gebäude bis 25 m (mit Flurstück: auf dem Grundstück, Hauptgebäude zuerst)
+            $best = [9, 25.0];
             foreach ($lokal as $i => $g) {
                 $d = self::abstandZumRand($g['p'], 0.0, 0.0);
-                if ($d < $bestD) {
-                    $bestD = $d;
+                if ($d >= 25.0 || ($grund !== null && !$aufGrund($g))) {
+                    continue;
+                }
+                $r = $grund !== null ? $rang[$klasse[$i]] : 0;
+                if ($r < $best[0] || ($r === $best[0] && $d < $best[1])) {
+                    $best = [$r, $d];
                     $eigen = $i;
                 }
+            }
+            $wahl = $grund !== null ? 'flurstueck' : 'naechstes';
+            if ($eigen === null && $grund !== null) {
+                // auf dem Grundstück steht nichts (Flurstück der Straße?): wie ohne Flurstück das nächste Gebäude
+                $bestD = 25.0;
+                foreach ($lokal as $i => $g) {
+                    $d = self::abstandZumRand($g['p'], 0.0, 0.0);
+                    if ($d < $bestD) {
+                        $bestD = $d;
+                        $eigen = $i;
+                    }
+                }
+                $wahl = 'naechstes';
+            }
+        }
+        if ($eigen !== null && $klasse[$eigen] === 'neben') {
+            // Garage/Schuppen getroffen: Hauptgebäude daneben (Live-Befund 29.11.: Standortpunkt lag auf der Garage)
+            $best = [9, 25.0];
+            $neu = null;
+            foreach ($lokal as $i => $g) {
+                if ($i === $eigen || $klasse[$i] === 'neben' || ($grund !== null ? !$aufGrund($g) : $klasse[$i] !== 'wohn')) {
+                    continue;
+                }
+                $d = self::abstandZumRand($g['p'], 0.0, 0.0);
+                $r = $rang[$klasse[$i]];
+                if ($d < 25.0 && ($r < $best[0] || ($r === $best[0] && $d < $best[1]))) {
+                    $best = [$r, $d];
+                    $neu = $i;
+                }
+            }
+            if ($neu !== null) {
+                $eigen = $neu;
+                $wahl = 'wohnhaus';
             }
         }
         if ($eigen === null) {
@@ -337,7 +465,22 @@ final class VSCHGeo
             }
         }
         $p = $lokal[$eigen]['p'];
-        return ['ok' => true, 'meldung' => '', 'quelle' => $quelle, 'lizenz' => $lizenz,
+        $e = $lokal[$eigen];
+        $eigenInfo = array_filter(['art' => $e['art'], 'artId' => $e['artId'], 'adresse' => $e['adresse'] ?: null, 'stockwerke' => $e['stockwerke'],
+            'hoehe' => $e['hoehe'], 'dach' => $e['dach'], 'first' => $e['first'], 'klasse' => $klasse[$eigen], 'wahl' => $wahl]);
+        // Flurstück, auf dem das eigene Haus steht (Schwerpunkt), sonst das unter dem Standort
+        $flst = null;
+        foreach ($flLokal as $f) {
+            if (count($f['p']) >= 4 && self::innen($f['p'], ...self::schwerpunkt($p))) {
+                $flst = $f;
+                break;
+            }
+        }
+        $flst = $flst ?? $grund;
+        return ['ok' => true, 'meldung' => '', 'quelle' => $quelle, 'lizenz' => $lizenz, 'eigenInfo' => $eigenInfo,
+            'flurstueck' => $flst === null ? null : ['kz' => $flst['kz'], 'nr' => $flst['nr'], 'p' => array_map(function ($q) {
+                return [round($q[0], 2), round($q[1], 2)];
+            }, $flst['p'])],
             'eigen' => array_map(function ($q) {
                 return [round($q[0], 2), round($q[1], 2)];
             }, $p),
@@ -421,9 +564,14 @@ final class VSCHGeo
             $out = [];
             foreach ($obj[0] as $block) {
                 $art = preg_match('#<[\w:]*(?:gebaeudefunktion_name|gebaeudefunktion|funktion)\b[^>]*>([^<]+)<#i', $block, $fm) ? trim($fm[1]) : '';
-                $gs = preg_match('#<[\w:]*(?:anzahlderoberirdischengeschosse|anzahl_der_oberirdischen_geschosse|geschosse)\b[^>]*>(\d+)<#i', $block, $gm) ? (int)$gm[1] : 0;
+                $gs = preg_match('#<[\w:]*(?:anzahlderoberirdischengeschosse|anzahl_der_oberirdischen_geschosse|geschosse|anzahlgs)\b[^>]*>(\d+)<#i', $block, $gm) ? (int)$gm[1] : 0;
+                // Schlüssel (BW gebaeudefunktion_id, vereinfacht gfkzshh = 31001_1010) und Adresse (BW adressen = Anzahl,
+                // vereinfacht lagebeztxt, NAS zeigtAuf → Lagebezeichnung mit Hausnummer): Hauptgebäude statt Garage wählen
+                $id = preg_match('#<[\w:]*(?:gebaeudefunktion_id|gfkzshh)\b[^>]*>\s*([\d_]+)\s*<#i', $block, $im) ? $im[1] : '';
+                $adr = preg_match('#<[\w:]*adressen\b[^>]*>\s*[1-9]#i', $block) === 1 || preg_match('#<[\w:]*lagebeztxt\b[^>]*>\s*[^<\s]#i', $block) === 1
+                    || preg_match('#<[\w:]*zeigtAuf\b#', $block) === 1;
                 foreach (self::gmlPolygone($block, $epsg, $latLonReihenfolge) as $p) {
-                    $out[] = $p + ['art' => $art, 'stockwerke' => $gs];
+                    $out[] = $p + ['art' => $art, 'artId' => $id, 'adresse' => $adr, 'stockwerke' => $gs];
                 }
             }
             return $out;
@@ -472,8 +620,10 @@ final class VSCHGeo
                 if (count($p) >= 4) {
                     $pr = (array)($f['properties'] ?? []);
                     $out[] = ['p' => $p, 'hoehe' => (float)($pr['hoehe'] ?? 0),
-                        'stockwerke' => (int)($pr['anzahlDerOberirdischenGeschosse'] ?? ($pr['geschosse'] ?? 0)),
-                        'art' => (string)($pr['gebaeudefunktion_name'] ?? ($pr['gebaeudefunktion'] ?? ($pr['funktion'] ?? '')))];
+                        'stockwerke' => (int)($pr['anzahlDerOberirdischenGeschosse'] ?? ($pr['geschosse'] ?? ($pr['anzahlgs'] ?? 0))),
+                        'art' => (string)($pr['gebaeudefunktion_name'] ?? ($pr['gebaeudefunktion'] ?? ($pr['funktion'] ?? ''))),
+                        'artId' => (string)($pr['gebaeudefunktion_id'] ?? ($pr['gfkzshh'] ?? '')),
+                        'adresse' => (int)($pr['adressen'] ?? 0) > 0 || trim((string)($pr['lagebeztxt'] ?? '')) !== ''];
                 }
             }
         }
@@ -564,6 +714,16 @@ final class VSCHGeo
             $p[] = $p[0];
         }
         return $p;
+    }
+
+    /** Schwerpunkt der Ecken (ohne den schließenden Punkt doppelt zu zählen), lokal [x, y]. */
+    public static function schwerpunkt(array $p): array
+    {
+        if (count($p) > 1 && $p[0] === end($p)) {
+            array_pop($p);
+        }
+        $n = max(1, count($p));
+        return [array_sum(array_column($p, 0)) / $n, array_sum(array_column($p, 1)) / $n];
     }
 
     /** Vorzeichenbehaftete Fläche (positiv = gegen den Uhrzeigersinn). */
